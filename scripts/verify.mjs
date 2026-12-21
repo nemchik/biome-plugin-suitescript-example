@@ -1,41 +1,94 @@
-// Keeps the example honest: good/ must lint clean and bad/ must still trip the rules it demonstrates.
-// CI runs this, so a plugin release that changes what these scripts report shows up here first.
+// Keeps the example honest: for each preset, the good/ folders must lint clean and the bad/ folders must report
+// what the README says they report. CI runs this weekly, so a plugin or Biome release that changes what these
+// scripts report shows up here first. Biome's JSON reporter is experimental, so a Biome update can break this
+// script before it breaks a finding.
 import { spawnSync } from "node:child_process";
 
-const lint = (dir) =>
-  spawnSync(
+const good = ["src/FileCabinet/SuiteScripts/good", "src/TypeScripts/good"];
+const bad = ["src/FileCabinet/SuiteScripts/bad", "src/TypeScripts/bad"];
+
+// The findings minimal reports: one per file NetSuite cannot run.
+const minimal = [
+  ["apiCallInDefine.js", "search.create() cannot be used while the define callback runs"],
+  ["suiteScript21OnlyModule.js", "N/llm is SuiteScript 2.1 only"],
+  ["misnamedEntryPoint.ts", "exports no Suitelet entry point by name"],
+];
+
+const recommended = [
+  ...minimal,
+  ["concatenatedSuiteQL.js", "not string concatenation"],
+  ["legacyApi.js", "is SuiteScript 1.0"],
+  ["suiteScript21OnlyModule.js", "@NApiVersion 2.0 is removed in NetSuite 2028.2"],
+];
+
+const all = [
+  ...recommended,
+  ["loadInLoop.js", "record.load() inside a loop"],
+  ["hardcodedSecret.js", "Do not hard-code 'apiKey'"],
+];
+
+const presets = [
+  // exact: minimal must report nothing else, because it reports only files NetSuite cannot run.
+  { name: "minimal", config: "biome.json", expected: minimal, exact: true, counts: { error: 3 } },
+  { name: "recommended", config: "configs/recommended.json", expected: recommended, counts: { error: 9, warning: 2, info: 1 } },
+  { name: "all", config: "configs/all.json", expected: all, counts: { error: 10, warning: 6 } },
+];
+
+const lint = (config, paths) => {
+  const result = spawnSync(
     process.execPath,
     [
       "node_modules/@biomejs/biome/bin/biome",
       "lint",
-      `src/FileCabinet/SuiteScripts/${dir}`,
+      `--config-path=${config}`,
+      "--reporter=json",
+      "--max-diagnostics=none",
+      ...paths,
     ],
     { encoding: "utf8" },
   );
+  try {
+    return JSON.parse(result.stdout).diagnostics;
+  } catch {
+    throw new Error(`biome lint --config-path=${config} did not print JSON:\n${result.stdout}${result.stderr}`);
+  }
+};
 
-const expected = [
-  ["noRecordInLoop", "record.load() inside a loop"],
-  ["noDynamicSuiteQL", "not string concatenation"],
-  ["noHardcodedSecrets", "Do not hard-code 'apiKey'"],
-  ["noSuiteScript1Api", "is SuiteScript 1.0"],
-];
+const describe = (d) => `${d.location?.path ?? "?"}: ${d.category}: ${d.message}`;
+const fileOf = (d) => (d.location?.path ?? "").split(/[\\/]/).pop();
 
 let failed = false;
-
-const good = lint("good");
-if (good.status !== 0) {
-  console.error(`good/ should lint clean:\n${good.stdout}${good.stderr}`);
+const fail = (message) => {
+  console.error(message);
   failed = true;
-}
+};
 
-const bad = lint("bad");
-const output = bad.stdout + bad.stderr;
-for (const [rule, message] of expected) {
-  if (!output.includes(message)) {
-    console.error(`bad/ no longer triggers ${rule} (looked for "${message}")`);
-    failed = true;
+for (const { name, config, expected, exact, counts } of presets) {
+  const goodFindings = lint(config, good);
+  if (goodFindings.length > 0) {
+    fail(`${name}: good/ should lint clean:\n  ${goodFindings.map(describe).join("\n  ")}`);
   }
+
+  const badFindings = lint(config, bad);
+  for (const [file, message] of expected) {
+    if (!badFindings.some((d) => fileOf(d) === file && d.message.includes(message))) {
+      fail(`${name}: bad/${file} no longer reports "${message}"`);
+    }
+  }
+  if (exact) {
+    const extra = badFindings.filter(
+      (d) => !expected.some(([file, message]) => fileOf(d) === file && d.message.includes(message)),
+    );
+    if (extra.length > 0) fail(`${name}: unexpected findings:\n  ${extra.map(describe).join("\n  ")}`);
+  }
+  // The README's "On this repo" column.
+  const actual = {};
+  for (const d of badFindings) actual[d.severity] = (actual[d.severity] ?? 0) + 1;
+  if (JSON.stringify(Object.entries(actual).sort()) !== JSON.stringify(Object.entries(counts).sort())) {
+    fail(`${name}: bad/ reports ${JSON.stringify(actual)}, the README says ${JSON.stringify(counts)}`);
+  }
+  console.log(`${name}: good/ ${goodFindings.length} findings, bad/ ${badFindings.length} findings`);
 }
 
 if (failed) process.exit(1);
-console.log("good/ is clean and bad/ still trips every demonstrated rule.");
+console.log("Every preset reports what the README says.");
