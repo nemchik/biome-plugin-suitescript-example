@@ -20,7 +20,7 @@ npm run typecheck          # tsc against @hitc/netsuite-types
 
 ## Start with minimal, then move up
 
-[`biome.json`](biome.json) extends `biome-plugin-suitescript/configs/minimal`. That preset reports only files NetSuite cannot run: it refuses the upload or the script record, or the file throws as it loads. Each of its rules rests on a sandbox verification, and it does not report a file NetSuite accepts, whatever else is wrong with it (the one exception, a library loaded lazily, is in [ADR 0016](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)). So a working project can turn it on in CI on day one and stop a new or changed file that NetSuite would refuse.
+[`biome.json`](biome.json) extends `biome-plugin-suitescript/configs/minimal`. That preset reports only files NetSuite cannot run: it refuses the upload or the script record, or the file throws as it loads. Each of its rules rests on a sandbox verification, and it does not report a file NetSuite accepts, whatever else is wrong with it (two narrow exceptions, a library loaded lazily and an `N/` module missing from its list, are in [ADR 0016](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)). So a working project can turn it on in CI on day one and stop a new or changed file that NetSuite would refuse.
 
 Once `minimal` is clean, move to `recommended`, then `all`, the way the plugin's [adoption guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adopting-in-an-existing-project.md) describes. To switch presets, change the `extends` line in `biome.json`:
 
@@ -61,11 +61,11 @@ NetSuite accepts these files, so only the next presets report them:
 | `loadInLoop.js` | `record.load` for each id in a loop (`noRecordInLoop`, all) | `record.submitFields`, no load |
 | `hardcodedSecret.js` | an API key in source (`noHardcodedSecrets`, opt-in) | the key read from a script parameter |
 
-`minimal` reads TypeScript sources too, as the `define` their build makes: imports as its dependencies and exports as the entry points. Lint the sources, never the compiled output. This repo has no build step; [`tsconfig.json`](tsconfig.json) only type-checks.
+`minimal` reads TypeScript sources too, as the `define` their build makes: top-level statements as the `define` callback, side-effect imports as its dependencies and runtime exports as the entry points. Lint the sources, never the compiled output. This repo has no build step; [`tsconfig.json`](tsconfig.json) only type-checks.
 
 ## How it is configured
 
-- [`biome.json`](biome.json) extends `configs/minimal`. [`configs/`](configs) holds the next two steps.
+- [`biome.json`](biome.json) extends `configs/minimal` and scopes Biome to the script sources with `linter.includes`, so build scripts and config files are not linted. [`configs/`](configs) holds the next two steps, run with `--config-path`; in your own project, change `extends` in `biome.json` instead.
 - The `@NApiVersion` and `@NScriptType` checks are lint rules (`requireValidApiVersion`, `noUnsupportedScriptType` and others), so `biome lint` runs them with the rest.
 - [`tsconfig.json`](tsconfig.json) type-checks `src/TypeScripts/` against [`@hitc/netsuite-types`](https://github.com/headintheclouddev/typings-suitescript-2.1), with `noUnusedLocals` to catch an entry point you forgot to export.
 - [`renovate.json`](renovate.json) keeps `biome-plugin-suitescript` and Biome current, and CI runs weekly, so a plugin release that changes what these scripts report shows up here first.

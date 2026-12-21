@@ -30,7 +30,12 @@ const all = [
 const presets = [
   // exact: minimal must report nothing else, because it reports only files NetSuite cannot run.
   { name: "minimal", config: "biome.json", expected: minimal, exact: true, counts: { error: 3 } },
-  { name: "recommended", config: "configs/recommended.json", expected: recommended, counts: { error: 9, warning: 2, info: 1 } },
+  {
+    name: "recommended",
+    config: "configs/recommended.json",
+    expected: recommended,
+    counts: { error: 9, warning: 2, info: 1 },
+  },
   { name: "all", config: "configs/all.json", expected: all, counts: { error: 10, warning: 6 } },
 ];
 
@@ -54,8 +59,9 @@ const lint = (config, paths) => {
   }
 };
 
-const describe = (d) => `${d.location?.path ?? "?"}: ${d.category}: ${d.message}`;
+const formatFinding = (d) => `${d.location?.path ?? "?"}: ${d.category}: ${d.message}`;
 const fileOf = (d) => (d.location?.path ?? "").split(/[\\/]/).pop();
+const matches = (d, [file, message]) => fileOf(d) === file && d.message.includes(message);
 
 let failed = false;
 const fail = (message) => {
@@ -66,26 +72,26 @@ const fail = (message) => {
 for (const { name, config, expected, exact, counts } of presets) {
   const goodFindings = lint(config, good);
   if (goodFindings.length > 0) {
-    fail(`${name}: good/ should lint clean:\n  ${goodFindings.map(describe).join("\n  ")}`);
+    fail(`${name}: good/ should lint clean:\n  ${goodFindings.map(formatFinding).join("\n  ")}`);
   }
 
   const badFindings = lint(config, bad);
   for (const [file, message] of expected) {
-    if (!badFindings.some((d) => fileOf(d) === file && d.message.includes(message))) {
+    if (!badFindings.some((d) => matches(d, [file, message]))) {
       fail(`${name}: bad/${file} no longer reports "${message}"`);
     }
   }
   if (exact) {
     const extra = badFindings.filter(
-      (d) => !expected.some(([file, message]) => fileOf(d) === file && d.message.includes(message)),
+      (d) => !expected.some((e) => matches(d, e)),
     );
-    if (extra.length > 0) fail(`${name}: unexpected findings:\n  ${extra.map(describe).join("\n  ")}`);
+    if (extra.length > 0) fail(`${name}: unexpected findings:\n  ${extra.map(formatFinding).join("\n  ")}`);
   }
-  // The README's "On this repo" column.
+  // counts must match the "On this repo" column of the README's preset table; update both together.
   const actual = {};
   for (const d of badFindings) actual[d.severity] = (actual[d.severity] ?? 0) + 1;
   if (JSON.stringify(Object.entries(actual).sort()) !== JSON.stringify(Object.entries(counts).sort())) {
-    fail(`${name}: bad/ reports ${JSON.stringify(actual)}, the README says ${JSON.stringify(counts)}`);
+    fail(`${name}: bad/ reports ${JSON.stringify(actual)}, expected ${JSON.stringify(counts)}`);
   }
   console.log(`${name}: good/ ${goodFindings.length} findings, bad/ ${badFindings.length} findings`);
 }
