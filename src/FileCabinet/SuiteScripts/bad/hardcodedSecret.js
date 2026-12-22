@@ -3,7 +3,7 @@
  * @NScriptType Suitelet
  */
 define(["N/https"], (https) => {
-  // noHardcodedSecrets is opt-in: biome.json adds it on top of the recommended config.
+  // noHardcodedSecrets is opt-in, in no preset: configs/all.json adds it.
   const apiKey = "example-key-not-a-real-secret";
 
   function onRequest(context) {
