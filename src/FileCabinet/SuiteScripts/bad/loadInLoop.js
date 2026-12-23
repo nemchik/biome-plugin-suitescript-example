@@ -2,7 +2,7 @@
  * @NApiVersion 2.1
  * @NScriptType ScheduledScript
  */
-define(["N/record", "N/search"], (record, search) => {
+define(["N/record"], (record) => {
   function execute() {
     const ids = [101, 102, 103];
     ids.forEach((id) => {

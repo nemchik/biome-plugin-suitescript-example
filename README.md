@@ -35,8 +35,8 @@ The editor and `npm run lint` follow `biome.json`. To see a preset without editi
 | Preset | Reports | On this repo |
 | --- | --- | --- |
 | `minimal` | Only files NetSuite cannot run. Biome's own rules are off. | 3 errors, one per file below |
-| `recommended` | Those, plus problems in files NetSuite accepts: injection, SuiteScript 1.0 calls, old `@NApiVersion` tags, wasted governance units. Biome's recommended rules are on. | 7 errors, 5 warnings, 1 info |
-| `strict` | Those, plus style preferences, and warnings about options and enum members the type definitions don't list. Opt-in rules are in no preset, so `configs/strict.json` adds `noHardcodedSecrets`. | 8 errors, 7 warnings |
+| `recommended` | Those, plus problems in files NetSuite accepts: injection, SuiteScript 1.0 calls, old `@NApiVersion` tags, wasted governance units. Biome's recommended rules are on. | 7 errors, 4 warnings, 1 info |
+| `strict` | Those, plus style preferences, and warnings about options and enum members the type definitions don't list. Opt-in rules are in no preset, so `configs/strict.json` adds `noHardcodedSecrets`. | 8 errors, 6 warnings |
 
 Every `good/` file lints clean under all three.
 

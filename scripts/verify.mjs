@@ -35,9 +35,9 @@ const presets = [
     name: "recommended",
     config: "configs/recommended.json",
     expected: recommended,
-    counts: { error: 7, warning: 5, info: 1 },
+    counts: { error: 7, warning: 4, info: 1 },
   },
-  { name: "strict", config: "configs/strict.json", expected: strict, counts: { error: 8, warning: 7 } },
+  { name: "strict", config: "configs/strict.json", expected: strict, counts: { error: 8, warning: 6 } },
 ];
 
 const lint = (config, paths) => {
