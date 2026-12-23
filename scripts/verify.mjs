@@ -17,13 +17,14 @@ const minimal = [
 const recommended = [
   ...minimal,
   ["concatenatedSuiteQL.js", "not string concatenation"],
-  ["legacyApi.js", "is SuiteScript 1.0"],
+  ["legacyApi.js", "The nlapiLoadRecord variable is undeclared"],
+  ["legacyApi.js", "'getFieldValue()' is a SuiteScript 1.0 method"],
+  ["loadInLoop.js", "record.load() inside a loop"],
   ["suiteScript21OnlyModule.js", "@NApiVersion 2.0 is removed in NetSuite 2028.2"],
 ];
 
-const all = [
+const strict = [
   ...recommended,
-  ["loadInLoop.js", "record.load() inside a loop"],
   ["hardcodedSecret.js", "Do not hard-code 'apiKey'"],
 ];
 
@@ -34,9 +35,9 @@ const presets = [
     name: "recommended",
     config: "configs/recommended.json",
     expected: recommended,
-    counts: { error: 9, warning: 2, info: 1 },
+    counts: { error: 7, warning: 5, info: 1 },
   },
-  { name: "all", config: "configs/all.json", expected: all, counts: { error: 10, warning: 6 } },
+  { name: "strict", config: "configs/strict.json", expected: strict, counts: { error: 8, warning: 7 } },
 ];
 
 const lint = (config, paths) => {
