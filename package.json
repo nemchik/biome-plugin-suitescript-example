@@ -8,7 +8,7 @@
   "scripts": {
     "lint": "biome lint src",
     "lint:recommended": "biome lint --config-path=configs/recommended.json src",
-    "lint:all": "biome lint --config-path=configs/all.json src",
+    "lint:strict": "biome lint --config-path=configs/strict.json src",
     "typecheck": "tsc -p .",
     "verify": "node scripts/verify.mjs"
   },
@@ -18,7 +18,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@hitc/netsuite-types": "2026.2.11",
-    "biome-plugin-suitescript": "1.1.0",
+    "biome-plugin-suitescript": "2.0.0",
     "typescript": "7.1.2"
   }
 }

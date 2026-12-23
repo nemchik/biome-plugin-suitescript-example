@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": ["biome-plugin-suitescript/configs/all"],
+  "extends": ["biome-plugin-suitescript/configs/strict"],
   "plugins": ["biome-plugin-suitescript/noHardcodedSecrets"],
   "linter": {
     "includes": ["src/**"]
